@@ -82,6 +82,9 @@ pipeline {
                     // 安装项目依赖（包括vite）
                     sh 'cnpm install'
                     
+                    // 显式安装lodash以解决构建时找不到模块的问题
+                    sh 'cnpm install lodash --save'
+                    
                     // 验证vite是否正确安装
                     sh 'ls -la node_modules/.bin/vite'
                     
