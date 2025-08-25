@@ -62,10 +62,28 @@ pipeline {
         stage('2.Vite编译') {
             steps {
                 script {
+                    // 显示当前Node.js和npm版本
+                    sh 'node --version'
+                    sh 'npm --version'
+                    
                     // 配置npm镜像
                     sh 'npm config set registry https://registry.npmmirror.com'
                     sh 'npm config set sass_binary_site=https://npm.taobao.org/mirrors/node-sass'
                     
+                    // 清理npm缓存
+                    sh 'npm cache clean --force'
+                    
+                    // 删除可能存在的node_modules和package-lock.json
+                    sh 'rm -rf node_modules package-lock.json'
+                    
+                    // 安装项目依赖（包括vite）
+                    sh 'npm install'
+                    
+                    // 验证vite是否正确安装
+                    sh 'ls -la node_modules/.bin/vite'
+                    
+                    // 显示项目根目录结构
+                    sh 'ls -la'
                     
                     // 执行Vite构建
                     sh 'npm run build'
@@ -113,12 +131,12 @@ pipeline {
                         """
                         
                         // 获取压缩文件大小和哈希值
-                        def fileSize = sh(
+                        fileSize = sh(
                             script: "du -sh hbe_backend.tar.gz | cut -f1",
                             returnStdout: true
                         ).trim()
                         
-                        def fileHash = sh(
+                        fileHash = sh(
                             script: "sha256sum hbe_backend.tar.gz | cut -d' ' -f1",
                             returnStdout: true
                         ).trim()
