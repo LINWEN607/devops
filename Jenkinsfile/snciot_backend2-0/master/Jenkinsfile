@@ -14,7 +14,7 @@ pipeline {
 
     tools {
         // 添加 Node.js 工具，使用支持Vite的版本
-        nodejs 'nodejs-16'  // 使用支持Vite的Node.js版本（14.18.0+）
+        nodejs 'NodeJS 16.20.0'  // 使用支持Vite的Node.js版本（14.18.0+）
     }
 
 
