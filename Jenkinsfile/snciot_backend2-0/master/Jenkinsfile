@@ -13,8 +13,8 @@ pipeline {
     }
 
     tools {
-        // 添加 Node.js 工具
-        nodejs 'NodeJS 12.2.0'  // 使用 Jenkins 中配置的 Node.js 安装
+        // 添加 Node.js 工具，使用支持Vite的版本
+        nodejs 'nodejs-16'  // 使用支持Vite的Node.js版本（14.18.0+）
     }
 
 
