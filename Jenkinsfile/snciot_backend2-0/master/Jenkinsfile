@@ -76,7 +76,8 @@ pipeline {
                     // 删除可能存在的node_modules和package-lock.json
                     sh 'rm -rf node_modules package-lock.json'
 
-                    npm install -g cnpm --registry=https://registry.npmmirror.com 
+                    // 安装cnpm全局工具
+                    sh 'npm install -g cnpm --registry=https://registry.npmmirror.com'
                     
                     // 安装项目依赖（包括vite）
                     sh 'cnpm install'
