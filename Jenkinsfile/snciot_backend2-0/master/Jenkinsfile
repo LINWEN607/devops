@@ -79,17 +79,13 @@ pipeline {
                     // 安装cnpm全局工具
                     sh 'npm install -g cnpm --registry=https://registry.npmmirror.com'
                     
+                    // 显式安装关键依赖以解决构建时找不到模块的问题
+                    sh 'cnpm install lodash --save'
+                    sh 'cnpm install dayjs --save'
+                    sh 'cnpm install @vueuse/core --save'
+                    
                     // 安装项目依赖（包括vite）
                     sh 'cnpm install'
-                    
-                    // 显式安装lodash以解决构建时找不到模块的问题
-                    sh 'cnpm install lodash --save'
-                    
-                    // 显式安装dayjs以解决构建时找不到模块的问题
-                    sh 'cnpm install dayjs --save'
-                    
-                    // 显式安装@vueuse/core以解决构建时找不到模块的问题
-                    sh 'cnpm install @vueuse/core --save'
                     
                     // 验证vite是否正确安装
                     sh 'ls -la node_modules/.bin/vite'
