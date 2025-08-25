@@ -66,8 +66,6 @@ pipeline {
                     sh 'npm config set registry https://registry.npmmirror.com'
                     sh 'npm config set sass_binary_site=https://npm.taobao.org/mirrors/node-sass'
                     
-                    // 安装依赖
-                    sh 'npm install'
                     
                     // 执行Vite构建
                     sh 'npm run build'
@@ -112,6 +110,21 @@ pipeline {
                         // 压缩本地编译产物并传输到远程服务器
                         sh """
                             tar -czf hbe_backend.tar.gz dist
+                        """
+                        
+                        // 获取压缩文件大小和哈希值
+                        def fileSize = sh(
+                            script: "du -sh hbe_backend.tar.gz | cut -f1",
+                            returnStdout: true
+                        ).trim()
+                        
+                        def fileHash = sh(
+                            script: "sha256sum hbe_backend.tar.gz | cut -d' ' -f1",
+                            returnStdout: true
+                        ).trim()
+                        
+                        // 传输压缩包到远程服务器
+                        sh """
                             scp -o StrictHostKeyChecking=no hbe_backend.tar.gz root@${config.host}:${remotePath}
                         """
                         
@@ -167,8 +180,8 @@ pipeline {
 代码仓库: ${env.GIT_URL}
 分支: ${env.BRANCH_NAME}
 对应 revision: ${env.GIT_COMMIT}
-文件夹大小: ${fileSize} bytes
-文件夹 hash(sha256): ${fileHash}
+压缩包大小: ${fileSize}
+压缩包 hash(sha256): ${fileHash}
 主要修改描述: ${commitMessage}
 
 构建时间: ${new Date().format("yyyy-MM-dd HH:mm:ss")}
