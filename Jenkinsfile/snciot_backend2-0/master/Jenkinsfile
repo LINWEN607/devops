@@ -108,7 +108,7 @@ pipeline {
                     sh "ls -la ${outputDir}/"
                     
                     // 验证构建是否成功
-                    if (!fileExists("${outputDir}/index.html")) {
+                    if (!fileExists("${outputDir}/hbe_backend/index.html")) {
                         // 检查是否有其他HTML文件
                         sh "find ${outputDir} -name \"*.html\" -type f"
                         error("Vite 构建失败，未生成 index.html 文件")
