@@ -53,8 +53,6 @@ pipeline {
                         returnStdout: true
                     ).trim()
                     
-                    // 设置构建输出目录
-                    env.BUILD_OUTPUT_DIR = '/var/jenkins_home/workspace/snciot_backend2-0_master/hbe_backend'
                 }
             }
         }
@@ -135,34 +133,26 @@ pipeline {
                         error("未配置该分支的部署信息: ${targetBranch}")
                     }
 
+                    // 使用 WORKSPACE 环境变量
+                    def outputDir = "${env.WORKSPACE}/hbe_backend"
+                    
                     // 获取文件夹大小
                     def fileSize = sh(
-                        script: "du -sh /var/jenkins_home/workspace/snciot_backend2-0_master/hbe_backend | cut -f1",
+                        script: "du -sh ${outputDir} | cut -f1",
                         returnStdout: true
                     ).trim()
                     
                     // 获取文件夹哈希值
                     def fileHash = sh(
-                        script: "find /var/jenkins_home/workspace/snciot_backend2-0_master/hbe_backend -type f -exec sha256sum {} \\; | sha256sum | cut -d' ' -f1",
+                        script: "find ${outputDir} -type f -exec sha256sum {} \\; | sha256sum | cut -d' ' -f1",
                         returnStdout: true
                     ).trim()
                     
                     sshagent([config.sshCredentialId]) {
                         // 压缩本地编译产物并传输到远程服务器
                         sh """
-                            tar -czf hbe_backend.tar.gz /var/jenkins_home/workspace/snciot_backend2-0_master/hbe_backend
+                            tar -czf hbe_backend.tar.gz -C ${env.WORKSPACE} hbe_backend
                         """
-                        
-                        // 获取压缩文件大小和哈希值
-                        fileSize = sh(
-                            script: "du -sh hbe_backend.tar.gz | cut -f1",
-                            returnStdout: true
-                        ).trim()
-                        
-                        fileHash = sh(
-                            script: "sha256sum hbe_backend.tar.gz | cut -d' ' -f1",
-                            returnStdout: true
-                        ).trim()
                         
                         // 传输压缩包到远程服务器
                         sh """
