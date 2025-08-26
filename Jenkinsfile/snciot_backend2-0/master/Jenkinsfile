@@ -75,7 +75,6 @@ pipeline {
                     
                     // 显式安装关键依赖以解决构建时找不到模块的问题
                     sh 'cnpm install lodash --save'
-                    sh 'cnpm install dayjs --save'
                     sh 'cnpm install @vueuse/core --save'
                     
                     // 安装项目依赖（包括vite）
