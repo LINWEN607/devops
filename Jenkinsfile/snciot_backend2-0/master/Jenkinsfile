@@ -91,7 +91,7 @@ pipeline {
                     sh 'npm run build'
 
                     // 使用环境变量构建输出目录路径
-                    def outputDir = "${env.WORKSPACE}/hbe_backend"
+                    def outputDir = "${env.WORKSPACE}"
                     def dirExists = sh(
                         script: "if [ -d \"${outputDir}\" ]; then echo \"true\"; else echo \"false\"; fi",
                         returnStdout: true
