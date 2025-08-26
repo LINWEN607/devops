@@ -277,15 +277,6 @@ pipeline {
                 // 获取提交者的手机号
                 def phoneNumber = userPhoneMap[commitAuthor] ?: ''
                 
-                // 获取构建错误信息
-                def errorLines = currentBuild.rawBuild.getLog(1000).grep(/ERROR|FAILURE/)
-                def errorText = errorLines.join("\n")
-                
-                // 如果没有获取到错误信息，则使用默认信息
-                if (errorText == null || errorText.trim() == '') {
-                    errorText = "无法获取详细错误日志，请查看Jenkins构建历史记录"
-                }
-                
                 dingtalk (
                     robot: 'cicd-test',
                     type: 'MARKDOWN',
@@ -305,10 +296,8 @@ pipeline {
 > 构建时间：${new Date().format("yyyy-MM-dd HH:mm:ss")}
 > 构建人：${buildUser}
 
-**流水线报错原因**：
-```
-${errorText}
-```"""
+**操作建议**：
+- 请联系林文进行排查"""
                     ],
                     at: [
                         phoneNumber  // 添加手机号到 at 列表
