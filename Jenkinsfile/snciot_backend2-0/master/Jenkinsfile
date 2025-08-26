@@ -17,6 +17,8 @@ pipeline {
         nodejs 'NodeJS 16.20.0'  // 使用支持Vite的Node.js版本（14.18.0+）
     }
 
+
+
     stages {
         stage('1.拉取代码') {
             steps {
@@ -52,7 +54,7 @@ pipeline {
                     ).trim()
                     
                     // 设置构建输出目录
-                    env.BUILD_OUTPUT_DIR = "${env.WORKSPACE}/hbe_backend"
+                    env.BUILD_OUTPUT_DIR = '/var/jenkins_home/workspace/snciot_backend2-0_master/hbe_backend'
                 }
             }
         }
@@ -68,6 +70,8 @@ pipeline {
                     sh 'npm config set registry https://registry.npmmirror.com'
                     sh 'npm config set sass_binary_site=https://npm.taobao.org/mirrors/node-sass'
                     
+                    
+
                     // 安装cnpm全局工具
                     sh 'npm install -g cnpm --registry=https://registry.npmmirror.com'
                     
@@ -88,11 +92,14 @@ pipeline {
                     // 执行Vite构建
                     sh 'npm run build'
 
-                    // 使用 WORKSPACE 环境变量构建输出目录路径
+                    // 使用环境变量构建输出目录路径
                     def outputDir = "${env.WORKSPACE}/hbe_backend"
-                    
-                    // 检查目录是否存在
-                    if (!fileExists(outputDir)) {
+                    def dirExists = sh(
+                        script: "if [ -d \"${outputDir}\" ]; then echo \"true\"; else echo \"false\"; fi",
+                        returnStdout: true
+                    ).trim()
+
+                    if (dirExists != "true") {
                         echo "构建完成但未生成hbe_backend目录，检查构建配置"
                         sh 'ls -la'
                         error("Vite构建失败，未生成hbe_backend目录")
@@ -128,26 +135,22 @@ pipeline {
                         error("未配置该分支的部署信息: ${targetBranch}")
                     }
 
-                    // 使用 WORKSPACE 环境变量
-                    def outputDir = "${env.WORKSPACE}/hbe_backend"
-                    
                     // 获取文件夹大小
                     def fileSize = sh(
-                        script: "du -sh ${outputDir} | cut -f1",
+                        script: "du -sh /var/jenkins_home/workspace/snciot_backend2-0_master/hbe_backend | cut -f1",
                         returnStdout: true
                     ).trim()
                     
                     // 获取文件夹哈希值
                     def fileHash = sh(
-                        script: "find ${outputDir} -type f -exec sha256sum {} \\; | sha256sum | cut -d' ' -f1",
+                        script: "find /var/jenkins_home/workspace/snciot_backend2-0_master/hbe_backend -type f -exec sha256sum {} \\; | sha256sum | cut -d' ' -f1",
                         returnStdout: true
                     ).trim()
                     
                     sshagent([config.sshCredentialId]) {
                         // 压缩本地编译产物并传输到远程服务器
-                        // 注意：使用-C参数指定在WORKSPACE目录下进行压缩
                         sh """
-                            tar -czf hbe_backend.tar.gz -C ${env.WORKSPACE} hbe_backend
+                            tar -czf hbe_backend.tar.gz /var/jenkins_home/workspace/snciot_backend2-0_master/hbe_backend
                         """
                         
                         // 获取压缩文件大小和哈希值
@@ -312,3 +315,89 @@ pipeline {
 > 构建人：${buildUser}
 
 **流水线报错原因**：
+```
+${errorText}
+```"""
+                    ],
+                    at: [
+                        phoneNumber  // 添加手机号到 at 列表
+                    ]
+                )
+            }
+        }
+
+        unstable {
+            script {
+                def buildUser = currentBuild.getBuildCauses()[0].userId ?: 'System'
+                def shortCommit = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
+                def commitMessage = sh(script: 'git log -1 --pretty=%B', returnStdout: true).trim()
+                def commitAuthor = sh(script: 'git log -1 --pretty=format:"%an"', returnStdout: true).trim()
+                // 获取提交者的手机号
+                def phoneNumber = userPhoneMap[commitAuthor] ?: ''
+                dingtalk (
+                    robot: 'cicd-test',
+                    type: 'MARKDOWN',
+                    title: '构建不稳定通知',
+                    text: [
+                        """###  构建不稳定
+                    
+- **项目名称**：${env.PROJECT_NAME}
+- **任务名称**：${env.JOB_NAME}
+- **构建服务**：前端Vite项目
+- **任务状态**：构建不稳定
+- **任务持续时间**：${currentBuild.durationString}
+- **Commit ID**：${shortCommit}
+- **Commit 信息**：${commitMessage}
+- **修改人**：${commitAuthor}
+
+> 构建时间：${new Date().format("yyyy-MM-dd HH:mm:ss")}
+> 构建人：${buildUser}
+
+**操作建议**：
+- 请联系林文进行排查"""
+                    ],
+                    at: [
+                        phoneNumber  // 添加手机号到 at 列表
+                    ]
+                )
+            }
+        }
+
+        aborted {
+            script {
+                def buildUser = currentBuild.getBuildCauses()[0].userId ?: 'System'
+                def shortCommit = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
+                def commitMessage = sh(script: 'git log -1 --pretty=%B', returnStdout: true).trim()
+                def commitAuthor = sh(script: 'git log -1 --pretty=format:"%an"', returnStdout: true).trim()
+                // 获取提交者的手机号
+                def phoneNumber = userPhoneMap[commitAuthor] ?: ''
+                dingtalk (
+                    robot: 'cicd-test',
+                    type: 'MARKDOWN',
+                    title: '构建中止通知',
+                    text: [
+                        """###  构建被中止
+                    
+- **项目名称**：${env.PROJECT_NAME}
+- **任务名称**：${env.JOB_NAME}
+- **构建服务**：前端Vite项目
+- **任务状态**：构建中止
+- **任务持续时间**：${currentBuild.durationString}
+- **Commit ID**：${shortCommit}
+- **Commit 信息**：${commitMessage}
+- **修改人**：${commitAuthor}
+
+> 构建时间：${new Date().format("yyyy-MM-dd HH:mm:ss")}
+> 构建人：${buildUser}
+
+**操作建议**：
+- 请确认是否是人为中止或交互式中止（生产环境上线前期部署阶段需交互式确认）"""
+                    ],
+                    at: [
+                        phoneNumber  // 添加手机号到 at 列表
+                    ]
+                )
+            }
+        }
+    }
+}
