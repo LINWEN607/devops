@@ -276,6 +276,19 @@ pipeline {
                 def commitAuthor = sh(script: 'git log -1 --pretty=format:"%an"', returnStdout: true).trim()
                 // 获取提交者的手机号
                 def phoneNumber = userPhoneMap[commitAuthor] ?: ''
+                
+                // 获取最近的构建日志作为错误原因
+                def buildLog = sh(script: '''
+                    curl -s -u $JENKINS_USER:$JENKINS_TOKEN "$JENKINS_URL/job/$JOB_NAME/$BUILD_NUMBER/consoleText" | 
+                    grep -A 5 -B 5 "ERROR\\|Error\\|error\\|FAILURE\\|Failure\\|failure" | 
+                    tail -20
+                ''', returnStdout: true).trim()
+                
+                // 如果没有获取到日志，则使用默认信息
+                if (buildLog == null || buildLog.trim() == '') {
+                    buildLog = "无法获取详细错误日志，请查看Jenkins构建历史记录"
+                }
+                
                 dingtalk (
                     robot: 'cicd-test',
                     type: 'MARKDOWN',
@@ -295,8 +308,10 @@ pipeline {
 > 构建时间：${new Date().format("yyyy-MM-dd HH:mm:ss")}
 > 构建人：${buildUser}
 
-**操作建议**：
-- 请联系林文进行排查"""
+**流水线报错原因**：
+```
+${buildLog}
+```"""
                     ],
                     at: [
                         phoneNumber  // 添加手机号到 at 列表
