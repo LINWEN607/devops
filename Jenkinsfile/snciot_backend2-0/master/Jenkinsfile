@@ -96,8 +96,13 @@ pipeline {
                     // 执行Vite构建
                     sh 'npm run build'
                     
+                    // 显示构建输出目录内容
+                    sh 'ls -la dist/'
+                    
                     // 验证构建是否成功
                     if (!fileExists("dist/index.html")) {
+                        // 检查是否有其他HTML文件
+                        sh 'find dist -name "*.html" -type f'
                         error("Vite 构建失败，未生成 index.html 文件")
                     }
                 }
