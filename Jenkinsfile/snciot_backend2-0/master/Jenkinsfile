@@ -99,6 +99,7 @@ pipeline {
 
                     if (dirExists != "true") {
                         echo "构建完成但未生成hbe_backend目录，检查构建配置"
+                        echo "当前工作空间路径: ${env.WORKSPACE}"
                         sh 'ls -la'
                         error("Vite构建失败，未生成hbe_backend目录")
                     }
